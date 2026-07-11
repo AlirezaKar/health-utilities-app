@@ -1,0 +1,2391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>VitalPulse - .NET Health & Wellness Reminder (Live Demo)</title>
+    <style>
+        /* ==========================================
+           VitalPulse - All-In-One Embedded CSS
+           ========================================== */
+        :root {
+            --primary-color: #3b82f6;
+            --primary-hover: #2563eb;
+            --secondary-color: #64748b;
+            --success-color: #10b981;
+            --warning-color: #f59e0b;
+            --danger-color: #ef4444;
+            --bg-main: #f8fafc;
+            --bg-card: #ffffff;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --border-color: #e2e8f0;
+            --sidebar-width: 250px;
+            --sidebar-collapsed-width: 70px;
+            --shadow-sm: 0 1px 3px rgba(0,0,0,0.05);
+            --shadow-md: 0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -1px rgba(0,0,0,0.06);
+            --shadow-lg: 0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -2px rgba(0,0,0,0.05);
+            --radius: 12px;
+            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            line-height: 1.5;
+            overflow-x: hidden;
+        }
+
+        .app-container {
+            display: flex;
+            min-height: 100vh;
+            width: 100vw;
+        }
+
+        /* Collapsible Sidebar */
+        .sidebar {
+            width: var(--sidebar-width);
+            background: #1e293b;
+            color: #f8fafc;
+            display: flex;
+            flex-direction: column;
+            transition: width var(--transition);
+            z-index: 100;
+            flex-shrink: 0;
+            box-shadow: 2px 0 8px rgba(0,0,0,0.1);
+        }
+
+        .sidebar.collapsed {
+            width: var(--sidebar-collapsed-width);
+        }
+
+        .sidebar-header {
+            height: 70px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 16px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .logo-area {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            overflow: hidden;
+            white-space: nowrap;
+        }
+
+        .logo-icon {
+            font-size: 24px;
+            min-width: 24px;
+        }
+
+        .logo-text {
+            font-weight: 700;
+            font-size: 18px;
+            letter-spacing: -0.5px;
+            transition: opacity var(--transition);
+        }
+
+        .sidebar.collapsed .logo-text {
+            opacity: 0;
+            width: 0;
+            display: none;
+        }
+
+        .sidebar-toggle-btn {
+            background: transparent;
+            border: none;
+            color: #94a3b8;
+            cursor: pointer;
+            padding: 8px;
+            border-radius: 6px;
+            transition: var(--transition);
+        }
+
+        .sidebar-toggle-btn:hover {
+            background: rgba(255,255,255,0.1);
+            color: #ffffff;
+        }
+
+        .sidebar-nav {
+            flex: 1;
+            padding: 16px 0;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding: 12px 20px;
+            color: #cbd5e1;
+            text-decoration: none;
+            font-weight: 500;
+            transition: var(--transition);
+            border-left: 4px solid transparent;
+            overflow: hidden;
+            white-space: nowrap;
+            cursor: pointer;
+        }
+
+        .nav-item:hover {
+            background: rgba(255,255,255,0.05);
+            color: #ffffff;
+        }
+
+        .nav-item.active {
+            background: rgba(59, 130, 246, 0.15);
+            color: #60a5fa;
+            border-left-color: #3b82f6;
+        }
+
+        .nav-icon {
+            font-size: 20px;
+            min-width: 24px;
+            text-align: center;
+        }
+
+        .nav-label {
+            transition: opacity var(--transition);
+        }
+
+        .sidebar.collapsed .nav-label {
+            opacity: 0;
+            width: 0;
+            display: none;
+        }
+
+        .sidebar-footer {
+            padding: 16px;
+            border-top: 1px solid rgba(255,255,255,0.1);
+            display: flex;
+            align-items: center;
+            overflow: hidden;
+            white-space: nowrap;
+        }
+
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 13px;
+            color: #94a3b8;
+        }
+
+        .dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            display: inline-block;
+            min-width: 10px;
+        }
+
+        .dot.paused {
+            background-color: var(--warning-color);
+            box-shadow: 0 0 8px var(--warning-color);
+        }
+
+        .dot.running {
+            background-color: var(--success-color);
+            box-shadow: 0 0 8px var(--success-color);
+        }
+
+        .sidebar.collapsed .status-text {
+            display: none;
+        }
+
+        /* Main Content */
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow-y: auto;
+        }
+
+        .top-navbar {
+            height: 70px;
+            background: var(--bg-card);
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 32px;
+            position: sticky;
+            top: 0;
+            z-index: 50;
+        }
+
+        .header-title h1 {
+            font-size: 20px;
+            font-weight: 700;
+        }
+
+        .subtitle {
+            font-size: 13px;
+            color: var(--text-muted);
+        }
+
+        .content-body {
+            padding: 32px;
+            max-width: 1200px;
+            width: 100%;
+            margin: 0 auto;
+        }
+
+        /* Buttons */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 10px 20px;
+            font-size: 14px;
+            font-weight: 600;
+            border-radius: 8px;
+            border: none;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .btn-sm {
+            padding: 6px 12px;
+            font-size: 13px;
+        }
+
+        .btn-primary {
+            background: var(--primary-color);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-hover);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .btn-secondary {
+            background: #f1f5f9;
+            color: #334155;
+            border: 1px solid #cbd5e1;
+        }
+
+        .btn-secondary:hover {
+            background: #e2e8f0;
+        }
+
+        .btn-success {
+            background: var(--success-color);
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #059669;
+        }
+
+        .btn-outline {
+            background: transparent;
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+        }
+
+        .btn-outline:hover {
+            background: #f8fafc;
+            border-color: #cbd5e1;
+        }
+
+        .btn-outline-danger {
+            background: transparent;
+            border: 1px solid #fecaca;
+            color: var(--danger-color);
+        }
+
+        .btn-outline-danger:hover {
+            background: #fef2f2;
+        }
+
+        .w-100 {
+            width: 100%;
+        }
+
+        .master-btn.running {
+            background: var(--danger-color);
+        }
+
+        .master-btn.running:hover {
+            background: #dc2626;
+        }
+
+        /* Cards & Grid */
+        .card {
+            background: var(--bg-card);
+            border-radius: var(--radius);
+            border: 1px solid var(--border-color);
+            box-shadow: var(--shadow-sm);
+            overflow: hidden;
+            transition: var(--transition);
+        }
+
+        .card:hover {
+            box-shadow: var(--shadow-md);
+        }
+
+        .card-header {
+            padding: 20px 24px;
+            border-bottom: 1px solid var(--border-color);
+            background: #fcfcfd;
+        }
+
+        .card-header h3 {
+            font-size: 16px;
+            font-weight: 700;
+        }
+
+        .card-body {
+            padding: 24px;
+        }
+
+        .card-footer {
+            padding: 16px 24px;
+            background: #fcfcfd;
+            border-top: 1px solid var(--border-color);
+        }
+
+        .grid-2-col {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+        }
+
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 24px;
+        }
+
+        /* Stat Cards */
+        .stat-card {
+            display: flex;
+            align-items: center;
+            padding: 24px;
+            gap: 20px;
+        }
+
+        .stat-icon {
+            width: 56px;
+            height: 56px;
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            background: #f1f5f9;
+        }
+
+        .stat-details h3 {
+            font-size: 14px;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+        .stat-value {
+            font-size: 24px;
+            font-weight: 800;
+            margin: 4px 0;
+        }
+
+        .stat-subtext {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .primary-gradient .stat-icon { background: #eff6ff; }
+        .water-gradient .stat-icon { background: #f0fdf4; }
+        .rest-gradient .stat-icon { background: #fef3c7; }
+
+        /* Progress Bar */
+        .progress-bar-container {
+            width: 100%;
+            height: 8px;
+            background: #f1f5f9;
+            border-radius: 4px;
+            margin-top: 8px;
+            overflow: hidden;
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            background: var(--success-color);
+            border-radius: 4px;
+            transition: width 0.5s ease;
+        }
+
+        /* Forms & Stepper Inputs */
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .form-group label {
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .stepper-input {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .stepper-input input {
+            width: 70px;
+            text-align: center;
+            padding: 8px;
+            font-size: 16px;
+            font-weight: 700;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+        }
+
+        .btn-step {
+            width: 36px;
+            height: 36px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            background: #f8fafc;
+            font-size: 18px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .btn-step:hover {
+            background: #e2e8f0;
+        }
+
+        .unit-label {
+            font-size: 14px;
+            color: var(--text-muted);
+            margin-left: 8px;
+        }
+
+        .form-select {
+            width: 100%;
+            padding: 10px 14px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            font-size: 14px;
+            background: white;
+        }
+
+        /* Timer Display Box */
+        .timer-display-box {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .timer-label {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .time-big {
+            font-size: 36px;
+            font-weight: 800;
+            color: var(--primary-color);
+            margin: 8px 0;
+        }
+
+        /* Apple Watch Style Circular Clock Dial */
+        .clock-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .apple-watch-clock {
+            position: relative;
+            width: 260px;
+            height: 260px;
+            margin: 0 auto;
+            user-select: none;
+            touch-action: none;
+        }
+
+        .clock-svg {
+            width: 100%;
+            height: 100%;
+            overflow: visible;
+        }
+
+        .clock-bg-ring {
+            fill: none;
+            stroke: #e2e8f0;
+            stroke-width: 14;
+        }
+
+        .clock-progress-ring {
+            fill: none;
+            stroke: var(--primary-color);
+            stroke-width: 14;
+            stroke-linecap: round;
+            transition: stroke-dashoffset 0.1s linear;
+        }
+
+        .clock-tick {
+            stroke: #94a3b8;
+            stroke-width: 2;
+        }
+
+        .clock-tick.quarter-tick {
+            stroke: #1e293b;
+            stroke-width: 4;
+        }
+
+        .clock-label {
+            font-size: 11px;
+            font-weight: 600;
+            fill: #64748b;
+            text-anchor: middle;
+            dominant-baseline: central;
+        }
+
+        .clock-handle {
+            fill: #ffffff;
+            stroke: var(--primary-color);
+            stroke-width: 6;
+            cursor: grab;
+            filter: drop-shadow(0 2px 4px rgba(0,0,0,0.2));
+            transition: transform 0.05s linear;
+        }
+
+        .clock-handle:active {
+            cursor: grabbing;
+            transform: scale(1.15);
+        }
+
+        .clock-center-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            pointer-events: none;
+        }
+
+        .clock-val-display {
+            font-size: 28px;
+            font-weight: 800;
+            color: #0f172a;
+            line-height: 1;
+        }
+
+        .clock-sub-display {
+            font-size: 12px;
+            color: #64748b;
+            font-weight: 600;
+            margin-top: 4px;
+        }
+
+        .clock-quick-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            justify-content: center;
+        }
+
+        /* Water Glasses Visual Grid */
+        .glasses-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            padding: 16px 0;
+        }
+
+        .water-glass-icon {
+            width: 44px;
+            height: 54px;
+            border: 2px solid #93c5fd;
+            border-radius: 0 0 10px 10px;
+            position: relative;
+            overflow: hidden;
+            background: #f8fafc;
+            transition: var(--transition);
+        }
+
+        .water-glass-icon.filled {
+            border-color: #3b82f6;
+            background: #eff6ff;
+        }
+
+        .glass-water-level {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 0%;
+            background: linear-gradient(180deg, #60a5fa 0%, #3b82f6 100%);
+            transition: height 0.5s ease;
+        }
+
+        .water-glass-icon.filled .glass-water-level {
+            height: 85%;
+        }
+
+        /* Accordion & Dropdown Triangle */
+        .accordion-header {
+            cursor: pointer;
+            user-select: none;
+            transition: background 0.2s;
+        }
+
+        .accordion-header:hover {
+            background: #f1f5f9;
+        }
+
+        .triangle-icon {
+            display: inline-block;
+            font-size: 14px;
+            color: #64748b;
+            margin-right: 12px;
+            transition: transform 0.3s ease;
+        }
+
+        .triangle-icon.open {
+            transform: rotate(90deg);
+            color: var(--primary-color);
+        }
+
+        .accordion-body {
+            overflow: hidden;
+            transition: max-height 0.4s ease, opacity 0.3s ease, padding 0.3s ease;
+            max-height: 1000px;
+            opacity: 1;
+        }
+
+        .accordion-body.collapsed-section {
+            max-height: 0;
+            opacity: 0;
+            padding-top: 0 !important;
+            padding-bottom: 0 !important;
+        }
+
+        /* Toggle Switches */
+        .toggle-switch-box {
+            display: flex;
+            align-items: flex-start;
+            gap: 16px;
+            background: #f8fafc;
+            padding: 16px;
+            border-radius: 12px;
+            border: 1px solid #e2e8f0;
+        }
+
+        .switch-label {
+            position: relative;
+            display: inline-block;
+            width: 50px;
+            height: 28px;
+            flex-shrink: 0;
+        }
+
+        .switch-label input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #cbd5e1;
+            transition: .3s;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 20px;
+            width: 20px;
+            left: 4px;
+            bottom: 4px;
+            background-color: white;
+            transition: .3s;
+            border-radius: 50%;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+
+        input:checked + .slider {
+            background-color: var(--primary-color);
+        }
+
+        input:checked + .slider:before {
+            transform: translateX(22px);
+        }
+
+        .slider.round {
+            border-radius: 34px;
+        }
+
+        .disabled-opacity {
+            opacity: 0.5;
+            pointer-events: none;
+        }
+
+        /* Tunes Grid */
+        .tunes-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+        }
+
+        .tune-card {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .tune-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .tune-icon {
+            font-size: 24px;
+        }
+
+        .tune-header h4 {
+            font-size: 16px;
+            font-weight: 700;
+        }
+
+        /* Preferences List */
+        .preferences-list {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .pref-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 16px;
+            background: #f8fafc;
+            border-radius: 12px;
+            border: 1px solid #e2e8f0;
+        }
+
+        /* Reminders Summary Table */
+        .reminders-table-wrapper {
+            overflow-x: auto;
+        }
+
+        .reminders-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+        }
+
+        .reminders-table th, .reminders-table td {
+            padding: 14px 16px;
+            text-align: left;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .reminders-table th {
+            background: #f8fafc;
+            font-weight: 600;
+            color: var(--text-muted);
+        }
+
+        .badge-icon {
+            margin-right: 6px;
+        }
+
+        .tune-tag {
+            background: #eff6ff;
+            color: #2563eb;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .status-badge {
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .status-badge.enabled {
+            background: #f0fdf4;
+            color: #15803d;
+        }
+
+        .status-badge.unified {
+            background: #fef3c7;
+            color: #b45309;
+        }
+
+        .btn-link {
+            background: none;
+            border: none;
+            color: var(--primary-color);
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .btn-link:hover {
+            text-decoration: underline;
+        }
+
+        /* Info Alert */
+        .info-alert {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            padding: 16px;
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+            border-radius: 12px;
+            color: #1e40af;
+            font-size: 13px;
+        }
+
+        .alert-icon {
+            font-size: 18px;
+        }
+
+        /* Modal Overlay */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(4px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            opacity: 1;
+            transition: opacity 0.3s ease;
+        }
+
+        .modal-overlay.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .modal-card {
+            background: white;
+            width: 90%;
+            max-width: 480px;
+            border-radius: 16px;
+            box-shadow: var(--shadow-lg);
+            overflow: hidden;
+            transform: scale(1);
+            transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+            text-align: center;
+        }
+
+        .modal-overlay.hidden .modal-card {
+            transform: scale(0.9);
+        }
+
+        .modal-header {
+            padding: 24px;
+            background: #eff6ff;
+            border-bottom: 1px solid #bfdbfe;
+        }
+
+        .modal-icon {
+            font-size: 48px;
+            display: block;
+            margin-bottom: 8px;
+            animation: bounce 1s infinite;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-8px); }
+        }
+
+        .modal-header h2 {
+            font-size: 22px;
+            color: #1e3a8a;
+        }
+
+        .modal-body {
+            padding: 24px;
+        }
+
+        .modal-body p {
+            font-size: 16px;
+            color: #334155;
+        }
+
+        .modal-footer {
+            padding: 16px 24px;
+            background: #f8fafc;
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+        }
+
+        /* Helpers */
+        .hidden { display: none !important; }
+        .flex-between { display: flex; align-items: center; justify-content: space-between; }
+        .flex-align { display: flex; align-items: center; }
+        .flex-col-center { display: flex; flex-direction: column; align-items: center; justify-content: center; }
+        .mt-3 { margin-top: 12px; }
+        .mt-4 { margin-top: 20px; }
+        .mb-3 { margin-bottom: 12px; }
+        .mb-4 { margin-bottom: 20px; }
+        .m-0 { margin: 0 !important; }
+        .text-muted { color: var(--text-muted); }
+        .small { font-size: 12px; }
+        .divider { border: none; border-top: 1px solid var(--border-color); margin: 20px 0; }
+        .action-row { display: flex; gap: 12px; flex-wrap: wrap; }
+
+        @media (max-width: 768px) {
+            .grid-2-col {
+                grid-template-columns: 1fr;
+            }
+            .top-navbar {
+                padding: 0 16px;
+            }
+            .content-body {
+                padding: 16px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Collapsible Sidebar -->
+        <aside id="sidebar" class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo-area">
+                    <span class="logo-icon">💧</span>
+                    <span class="logo-text">VitalPulse</span>
+                </div>
+                <button id="sidebar-toggle" class="sidebar-toggle-btn" title="Toggle Sidebar">
+                    <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2" fill="none">
+                        <line x1="3" y1="12" x2="21" y2="12"></line>
+                        <line x1="3" y1="6" x2="21" y2="6"></line>
+                        <line x1="3" y1="18" x2="21" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
+
+            <nav class="sidebar-nav">
+                <a class="nav-item active" data-tab="dashboard" title="Dashboard">
+                    <span class="nav-icon">📊</span>
+                    <span class="nav-label">Dashboard</span>
+                </a>
+                <a class="nav-item" data-tab="hydration" title="Hydration Reminder">
+                    <span class="nav-icon">💧</span>
+                    <span class="nav-label">Hydration</span>
+                </a>
+                <a class="nav-item" data-tab="rest" title="Rest & Eye Strain">
+                    <span class="nav-icon">🧘</span>
+                    <span class="nav-label">Rest & Eye Strain</span>
+                </a>
+                <a class="nav-item" data-tab="settings" title="Settings & Tunes">
+                    <span class="nav-icon">⚙️</span>
+                    <span class="nav-label">Settings & Tunes</span>
+                </a>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="status-indicator">
+                    <span id="global-status-dot" class="dot paused"></span>
+                    <span class="status-text">Reminders Paused</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <header class="top-navbar">
+                <div class="header-title">
+                    <h1 id="page-title">Dashboard Overview</h1>
+                    <p id="page-subtitle" class="subtitle">Monitor your daily wellness goals and active timers.</p>
+                </div>
+                <div class="header-controls">
+                    <button id="master-toggle-btn" class="btn btn-primary master-btn">
+                        <span class="btn-icon">▶</span>
+                        <span class="btn-text">Start Reminders</span>
+                    </button>
+                </div>
+            </header>
+
+            <div class="content-body">
+                <!-- TAB 1: DASHBOARD OVERVIEW -->
+                <section id="tab-dashboard" class="tab-pane active">
+                    <div class="dashboard-grid">
+                        <div class="card stat-card primary-gradient">
+                            <div class="stat-icon">🔋</div>
+                            <div class="stat-details">
+                                <h3>System Status</h3>
+                                <p id="dash-system-status" class="stat-value">Idle / Ready</p>
+                                <span class="stat-subtext">Click 'Start Reminders' to begin wellness tracking</span>
+                            </div>
+                        </div>
+
+                        <div class="card stat-card water-gradient">
+                            <div class="stat-icon">💧</div>
+                            <div class="stat-details">
+                                <h3>Today's Hydration</h3>
+                                <p class="stat-value"><span id="dash-water-current">3</span> / <span id="dash-water-target">8</span> glasses</p>
+                                <div class="progress-bar-container">
+                                    <div id="dash-water-progress" class="progress-bar-fill" style="width: 37.5%;"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="card stat-card rest-gradient">
+                            <div class="stat-icon">⏰</div>
+                            <div class="stat-details">
+                                <h3>Next Scheduled Break</h3>
+                                <p id="dash-next-timer" class="stat-value">--:--</p>
+                                <span id="dash-next-type" class="stat-subtext">No active timers running</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card mt-4">
+                        <div class="card-header">
+                            <h3>Active Wellness Reminders (.NET Core Engine)</h3>
+                        </div>
+                        <div class="card-body">
+                            <div class="reminders-table-wrapper">
+                                <table class="reminders-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Reminder Type</th>
+                                            <th>Interval</th>
+                                            <th>Target / Details</th>
+                                            <th>Selected Tune</th>
+                                            <th>Status</th>
+                                            <th>Action</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <td>
+                                                <span class="badge-icon">💧</span> <strong>Hydration Reminder</strong>
+                                            </td>
+                                            <td><span id="table-hydro-interval">45</span> mins</td>
+                                            <td><span id="table-hydro-per">1</span> glass(es) / reminder (<span id="table-hydro-daily">8</span>/day)</td>
+                                            <td><span class="tune-tag" id="table-hydro-tune">Zen Chime</span></td>
+                                            <td><span class="status-badge enabled">Enabled</span></td>
+                                            <td><button class="btn-link" onclick="switchTab('hydration')">Configure</button></td>
+                                        </tr>
+                                        <tr>
+                                            <td>
+                                                <span class="badge-icon">🧘</span> <strong>Standing & Rest</strong>
+                                            </td>
+                                            <td><span id="table-rest-interval">45</span> mins</td>
+                                            <td>Stand up, stretch & physical movement</td>
+                                            <td><span class="tune-tag" id="table-rest-tune">Gentle Harp</span></td>
+                                            <td><span class="status-badge enabled">Enabled</span></td>
+                                            <td><button class="btn-link" onclick="switchTab('rest')">Configure</button></td>
+                                        </tr>
+                                        <tr>
+                                            <td>
+                                                <span class="badge-icon">👁️</span> <strong>Eye Strain (20-20-20)</strong>
+                                            </td>
+                                            <td><span id="table-eye-interval">Unified with Rest</span></td>
+                                            <td>Blink & focus 20 feet away for 20 seconds</td>
+                                            <td><span class="tune-tag" id="table-eye-tune">(Uses Rest Tune)</span></td>
+                                            <td><span id="table-eye-status" class="status-badge unified">Unified</span></td>
+                                            <td><button class="btn-link" onclick="switchTab('rest')">Configure</button></td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- TAB 2: HYDRATION REMINDER -->
+                <section id="tab-hydration" class="tab-pane hidden">
+                    <div class="grid-2-col">
+                        <div class="card">
+                            <div class="card-header">
+                                <h3>💧 Hydration Setup & Targets</h3>
+                                <p class="subtitle">Set how much water you drink per reminder and your daily target.</p>
+                            </div>
+                            <div class="card-body">
+                                <div class="form-group">
+                                    <label for="input-hydro-per">Water intake per reminder (Glasses):</label>
+                                    <div class="stepper-input">
+                                        <button class="btn-step" onclick="adjustInput('input-hydro-per', -1, 1, 5)">-</button>
+                                        <input type="number" id="input-hydro-per" value="1" min="1" max="5" readonly />
+                                        <button class="btn-step" onclick="adjustInput('input-hydro-per', 1, 1, 5)">+</button>
+                                        <span class="unit-label">glass (~250ml)</span>
+                                    </div>
+                                </div>
+
+                                <div class="form-group mt-3">
+                                    <label for="input-hydro-daily">Total daily water target (Glasses):</label>
+                                    <div class="stepper-input">
+                                        <button class="btn-step" onclick="adjustInput('input-hydro-daily', -1, 1, 30)">-</button>
+                                        <input type="number" id="input-hydro-daily" value="8" min="1" max="30" readonly />
+                                        <button class="btn-step" onclick="adjustInput('input-hydro-daily', 1, 1, 30)">+</button>
+                                        <span class="unit-label">glasses (~2000ml)</span>
+                                    </div>
+                                </div>
+
+                                <hr class="divider" />
+
+                                <div class="timer-display-box">
+                                    <div class="timer-label">Current Hydration Interval</div>
+                                    <div id="display-hydro-interval" class="time-big">45 mins</div>
+                                    <p class="text-muted small">Rotate the Apple Watch circular clock on the right to change the reminder frequency.</p>
+                                </div>
+
+                                <div class="action-row mt-4">
+                                    <button class="btn btn-primary w-100" onclick="saveHydrationSettings()">Save Hydration Settings</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="card text-center flex-col-center">
+                            <div class="card-header">
+                                <h3>⏱️ Reminder Interval Clock</h3>
+                                <p class="subtitle">Drag the handle around the dial (5m steps, up to 2 hours)</p>
+                            </div>
+                            <div class="card-body clock-container">
+                                <div id="clock-hydro" class="apple-watch-clock" data-min="5" data-max="120" data-step="5" data-val="45"></div>
+                                <div class="clock-quick-buttons mt-3">
+                                    <button class="btn btn-outline btn-sm" onclick="setClockValue('clock-hydro', 15)">15m</button>
+                                    <button class="btn btn-outline btn-sm" onclick="setClockValue('clock-hydro', 30)">30m</button>
+                                    <button class="btn btn-outline btn-sm" onclick="setClockValue('clock-hydro', 45)">45m</button>
+                                    <button class="btn btn-outline btn-sm" onclick="setClockValue('clock-hydro', 60)">1 hr</button>
+                                    <button class="btn btn-outline btn-sm" onclick="setClockValue('clock-hydro', 90)">1.5 hr</button>
+                                    <button class="btn btn-outline btn-sm" onclick="setClockValue('clock-hydro', 120)">2 hr</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card mt-4">
+                        <div class="card-header flex-between">
+                            <div>
+                                <h3>🥤 Today's Hydration Log</h3>
+                                <p class="subtitle">Track your water intake throughout the day.</p>
+                            </div>
+                            <div>
+                                <button class="btn btn-secondary btn-sm" onclick="logHydrationDrink(1)">+ Log 1 Glass</button>
+                                <button class="btn btn-secondary btn-sm" onclick="logHydrationDrink(2)">+ Log 2 Glasses</button>
+                                <button class="btn btn-outline-danger btn-sm" onclick="resetHydrationLog()">Reset Log</button>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <div id="glasses-grid" class="glasses-grid"></div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- TAB 3: REST & EYE STRAIN REMINDER -->
+                <section id="tab-rest" class="tab-pane hidden">
+                    <div class="grid-2-col">
+                        <div class="card">
+                            <div class="card-header">
+                                <h3>🚶‍♂️ Standing Up & Physical Rest Reminder</h3>
+                                <p class="subtitle">Set your physical movement and stretching interval.</p>
+                            </div>
+                            <div class="card-body">
+                                <div class="timer-display-box mb-4">
+                                    <div class="timer-label">Physical Rest Reminder Interval</div>
+                                    <div id="display-rest-interval" class="time-big">45 mins</div>
+                                    <p class="text-muted small">Step away from your desk, stretch your legs, and relieve posture strain.</p>
+                                </div>
+
+                                <div class="clock-container text-center">
+                                    <div id="clock-rest" class="apple-watch-clock" data-min="5" data-max="120" data-step="5" data-val="45"></div>
+                                    <div class="clock-quick-buttons mt-3">
+                                        <button class="btn btn-outline btn-sm" onclick="setClockValue('clock-rest', 20)">20m</button>
+                                        <button class="btn btn-outline btn-sm" onclick="setClockValue('clock-rest', 30)">30m</button>
+                                        <button class="btn btn-outline btn-sm" onclick="setClockValue('clock-rest', 45)">45m</button>
+                                        <button class="btn btn-outline btn-sm" onclick="setClockValue('clock-rest', 60)">1 hr</button>
+                                        <button class="btn btn-outline btn-sm" onclick="setClockValue('clock-rest', 90)">1.5 hr</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Optional Eye Strain Section (Collapsible Triangle Dropdown) -->
+                        <div class="card">
+                            <div class="card-header accordion-header" onclick="toggleEyeStrainSection()">
+                                <div class="flex-align">
+                                    <span id="eye-dropdown-triangle" class="triangle-icon">▶</span>
+                                    <div>
+                                        <h3 class="m-0">👁️ Eye Strain Rest Reminder (20-20-20 Rule)</h3>
+                                        <p class="subtitle m-0">Optional section: Click to expand & configure independent ocular rest.</p>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div id="eye-strain-body" class="card-body accordion-body collapsed-section">
+                                <div class="toggle-switch-box">
+                                    <label class="switch-label">
+                                        <input type="checkbox" id="check-enable-eye" onchange="onEyeStrainToggleChanged(this.checked)" />
+                                        <span class="slider round"></span>
+                                    </label>
+                                    <div class="switch-text">
+                                        <strong>Enable Independent Eye Rest Reminder</strong>
+                                        <p class="text-muted m-0">When enabled, sets a separate time interval and tune. When disabled, eye rest triggers simultaneously with your standing rest using a single complete reminder tune!</p>
+                                    </div>
+                                </div>
+
+                                <div id="eye-independent-controls" class="mt-4 disabled-opacity">
+                                    <div class="timer-display-box mb-3">
+                                        <div class="timer-label">Eye Rest Interval (20-20-20 Rule)</div>
+                                        <div id="display-eye-interval" class="time-big">20 mins</div>
+                                        <p class="text-muted small">Every X minutes, look at an object 20 feet away for 20 seconds.</p>
+                                    </div>
+
+                                    <div class="clock-container text-center">
+                                        <div id="clock-eye" class="apple-watch-clock" data-min="5" data-max="120" data-step="5" data-val="20"></div>
+                                        <div class="clock-quick-buttons mt-3">
+                                            <button class="btn btn-outline btn-sm" onclick="setClockValue('clock-eye', 10)">10m</button>
+                                            <button class="btn btn-outline btn-sm" onclick="setClockValue('clock-eye', 15)">15m</button>
+                                            <button class="btn btn-outline btn-sm" onclick="setClockValue('clock-eye', 20)">20m</button>
+                                            <button class="btn btn-outline btn-sm" onclick="setClockValue('clock-eye', 30)">30m</button>
+                                            <button class="btn btn-outline btn-sm" onclick="setClockValue('clock-eye', 45)">45m</button>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="info-alert mt-4">
+                                    <span class="alert-icon">ℹ️</span>
+                                    <span>
+                                        <strong>Note on Reminder Tunes:</strong> If disabled, physical rest & eye rest trigger as one complete break using the <em>Standing Tune</em> as default. If enabled, each triggers independently with its own tune!
+                                    </span>
+                                </div>
+                            </div>
+
+                            <div class="card-footer">
+                                <button class="btn btn-primary w-100" onclick="saveRestSettings()">Save Rest & Eye Strain Settings</button>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- TAB 4: SETTINGS & REMINDER TUNES -->
+                <section id="tab-settings" class="tab-pane hidden">
+                    <div class="card">
+                        <div class="card-header">
+                            <h3>🎵 Reminder Tunes Configuration</h3>
+                            <p class="subtitle">Select individual audio alerts for each reminder type. Click 'Preview' to listen.</p>
+                        </div>
+                        <div class="card-body">
+                            <div class="tunes-grid">
+                                <div class="tune-card">
+                                    <div class="tune-header">
+                                        <span class="tune-icon">💧</span>
+                                        <h4>Hydration Tune</h4>
+                                    </div>
+                                    <p class="text-muted small">Played when your water intake timer expires.</p>
+                                    <select id="select-hydro-tune" class="form-select mb-3">
+                                        <option value="zen-chime" selected>Zen Chime (Calm)</option>
+                                        <option value="gentle-harp">Gentle Harp (Melodic)</option>
+                                        <option value="marimba-drop">Marimba Drop (Vibrant)</option>
+                                        <option value="digital-beep">Watch Beep (Modern)</option>
+                                        <option value="cosmic-wave">Cosmic Wave (Ambient)</option>
+                                        <option value="morning-dew">Morning Dew (Energizing)</option>
+                                    </select>
+                                    <button class="btn btn-outline w-100" onclick="previewTune(document.getElementById('select-hydro-tune').value)">
+                                        ▶ Preview Tune
+                                    </button>
+                                </div>
+
+                                <div class="tune-card">
+                                    <div class="tune-header">
+                                        <span class="tune-icon">🚶‍♂️</span>
+                                        <h4>Standing Rest Tune</h4>
+                                    </div>
+                                    <p class="text-muted small">Played when it's time to stand up (also default for unified break).</p>
+                                    <select id="select-rest-tune" class="form-select mb-3">
+                                        <option value="zen-chime">Zen Chime (Calm)</option>
+                                        <option value="gentle-harp" selected>Gentle Harp (Melodic)</option>
+                                        <option value="marimba-drop">Marimba Drop (Vibrant)</option>
+                                        <option value="digital-beep">Watch Beep (Modern)</option>
+                                        <option value="cosmic-wave">Cosmic Wave (Ambient)</option>
+                                        <option value="morning-dew">Morning Dew (Energizing)</option>
+                                    </select>
+                                    <button class="btn btn-outline w-100" onclick="previewTune(document.getElementById('select-rest-tune').value)">
+                                        ▶ Preview Tune
+                                    </button>
+                                </div>
+
+                                <div class="tune-card">
+                                    <div class="tune-header">
+                                        <span class="tune-icon">👁️</span>
+                                        <h4>Eye Strain Tune</h4>
+                                    </div>
+                                    <p class="text-muted small">Played when independent eye rest is enabled.</p>
+                                    <select id="select-eye-tune" class="form-select mb-3" disabled>
+                                        <option value="zen-chime">Zen Chime (Calm)</option>
+                                        <option value="gentle-harp">Gentle Harp (Melodic)</option>
+                                        <option value="marimba-drop" selected>Marimba Drop (Vibrant)</option>
+                                        <option value="digital-beep">Watch Beep (Modern)</option>
+                                        <option value="cosmic-wave">Cosmic Wave (Ambient)</option>
+                                        <option value="morning-dew">Morning Dew (Energizing)</option>
+                                    </select>
+                                    <button class="btn btn-outline w-100" onclick="previewTune(document.getElementById('select-eye-tune').value)">
+                                        ▶ Preview Tune
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card mt-4">
+                        <div class="card-header">
+                            <h3>⚙️ General Preferences</h3>
+                        </div>
+                        <div class="card-body">
+                            <div class="preferences-list">
+                                <div class="pref-item">
+                                    <div>
+                                        <strong>Audio Alerts Enabled</strong>
+                                        <p class="text-muted m-0">Play synthesized audio tones when timers complete.</p>
+                                    </div>
+                                    <label class="switch-label">
+                                        <input type="checkbox" id="check-sound-enabled" checked />
+                                        <span class="slider round"></span>
+                                    </label>
+                                </div>
+
+                                <div class="pref-item">
+                                    <div>
+                                        <strong>Browser Desktop Notifications</strong>
+                                        <p class="text-muted m-0">Show system notifications even when the browser tab is in the background.</p>
+                                    </div>
+                                    <label class="switch-label">
+                                        <input type="checkbox" id="check-notif-enabled" checked onchange="requestNotificationPermission()" />
+                                        <span class="slider round"></span>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <div class="action-row mt-4">
+                                <button class="btn btn-primary" onclick="saveAllSettings()">Save All Settings & Tunes</button>
+                                <button class="btn btn-secondary" onclick="triggerTestAlarm('hydration')">Test Hydration Alert</button>
+                                <button class="btn btn-secondary" onclick="triggerTestAlarm('rest')">Test Rest Alert</button>
+                                <button class="btn btn-secondary" onclick="triggerTestAlarm('combined')">Test Unified Alert</button>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <!-- Alarm Notification Modal -->
+    <div id="alarm-modal" class="modal-overlay hidden">
+        <div class="modal-card">
+            <div id="alarm-header" class="modal-header">
+                <span id="alarm-icon" class="modal-icon">⏰</span>
+                <h2 id="alarm-title">Reminder Alert</h2>
+            </div>
+            <div class="modal-body">
+                <p id="alarm-message">It's time to take a healthy break!</p>
+                <div id="alarm-extra-content" class="extra-content"></div>
+            </div>
+            <div class="modal-footer">
+                <button id="alarm-action-btn" class="btn btn-success">Done & Reset Timer</button>
+                <button id="alarm-snooze-btn" class="btn btn-secondary">Snooze 5 Min</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- All-In-One Embedded JavaScript -->
+    <script>
+        /* ==========================================
+           1. Web Audio API Tune Synthesizer
+           ========================================== */
+        class AudioTuneEngine {
+            constructor() {
+                this.ctx = null;
+                this.init();
+            }
+
+            init() {
+                try {
+                    const AudioContext = window.AudioContext || window.webkitAudioContext;
+                    if (AudioContext) {
+                        this.ctx = new AudioContext();
+                    }
+                } catch (e) {
+                    console.warn("Web Audio API not supported in this browser.", e);
+                }
+            }
+
+            ensureResumed() {
+                if (this.ctx && this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+
+            playTune(tuneId) {
+                this.ensureResumed();
+                if (!this.ctx) return;
+
+                switch (tuneId) {
+                    case 'zen-chime': this.playZenChime(); break;
+                    case 'gentle-harp': this.playGentleHarp(); break;
+                    case 'marimba-drop': this.playMarimbaDrop(); break;
+                    case 'digital-beep': this.playDigitalBeep(); break;
+                    case 'cosmic-wave': this.playCosmicWave(); break;
+                    case 'morning-dew': this.playMorningDew(); break;
+                    default: this.playZenChime(); break;
+                }
+            }
+
+            playZenChime() {
+                const now = this.ctx.currentTime;
+                const freqs = [528, 660, 792, 1056];
+                freqs.forEach((f, index) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(f, now + index * 0.15);
+                    gain.gain.setValueAtTime(0, now + index * 0.15);
+                    gain.gain.linearRampToValueAtTime(0.2, now + index * 0.15 + 0.05);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + index * 0.15 + 2.0);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now + index * 0.15);
+                    osc.stop(now + index * 0.15 + 2.0);
+                });
+            }
+
+            playGentleHarp() {
+                const now = this.ctx.currentTime;
+                const notes = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25];
+                notes.forEach((freq, idx) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(freq, now + idx * 0.12);
+                    gain.gain.setValueAtTime(0, now + idx * 0.12);
+                    gain.gain.linearRampToValueAtTime(0.25, now + idx * 0.12 + 0.02);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.12 + 1.2);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now + idx * 0.12);
+                    osc.stop(now + idx * 0.12 + 1.2);
+                });
+            }
+
+            playMarimbaDrop() {
+                const now = this.ctx.currentTime;
+                const drops = [
+                    { f: 659.25, t: 0.0 },
+                    { f: 880.00, t: 0.15 },
+                    { f: 987.77, t: 0.30 },
+                    { f: 1318.51, t: 0.45 }
+                ];
+                drops.forEach(note => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(note.f, now + note.t);
+                    gain.gain.setValueAtTime(0, now + note.t);
+                    gain.gain.linearRampToValueAtTime(0.35, now + note.t + 0.01);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + note.t + 0.4);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now + note.t);
+                    osc.stop(now + note.t + 0.4);
+                });
+            }
+
+            playDigitalBeep() {
+                const now = this.ctx.currentTime;
+                const beeps = [
+                    { f: 1046.50, t: 0.0, d: 0.08 },
+                    { f: 1046.50, t: 0.12, d: 0.08 },
+                    { f: 1318.51, t: 0.24, d: 0.25 }
+                ];
+                beeps.forEach(b => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'square';
+                    osc.frequency.setValueAtTime(b.f, now + b.t);
+                    gain.gain.setValueAtTime(0.12, now + b.t);
+                    gain.gain.setValueAtTime(0, now + b.t + b.d);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now + b.t);
+                    osc.stop(now + b.t + b.d + 0.02);
+                });
+            }
+
+            playCosmicWave() {
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(300, now);
+                osc.frequency.exponentialRampToValueAtTime(900, now + 1.2);
+                osc.frequency.exponentialRampToValueAtTime(600, now + 2.0);
+                gain.gain.setValueAtTime(0, now);
+                gain.gain.linearRampToValueAtTime(0.2, now + 0.3);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 2.2);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 2.2);
+            }
+
+            playMorningDew() {
+                const now = this.ctx.currentTime;
+                const chord = [392.00, 493.88, 587.33, 783.99];
+                chord.forEach((f, idx) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(f, now + idx * 0.08);
+                    gain.gain.setValueAtTime(0, now + idx * 0.08);
+                    gain.gain.linearRampToValueAtTime(0.2, now + idx * 0.08 + 0.05);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.08 + 1.5);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now + idx * 0.08);
+                    osc.stop(now + idx * 0.08 + 1.5);
+                });
+            }
+        }
+        window.audioEngine = new AudioTuneEngine();
+
+        /* ==========================================
+           2. Apple Watch Circular Clock Dial
+           ========================================== */
+        class AppleWatchClock {
+            constructor(elementId, options = {}) {
+                this.container = typeof elementId === 'string' ? document.getElementById(elementId) : elementId;
+                if (!this.container) return;
+
+                this.min = options.min || parseInt(this.container.dataset.min) || 5;
+                this.max = options.max || parseInt(this.container.dataset.max) || 120;
+                this.step = options.step || parseInt(this.container.dataset.step) || 5;
+                this.value = options.value || parseInt(this.container.dataset.val) || 45;
+                this.onChange = options.onChange || null;
+
+                this.centerX = 130;
+                this.centerY = 130;
+                this.radius = 100;
+
+                this.isDragging = false;
+                this.init();
+            }
+
+            init() {
+                this.renderSVG();
+                this.setupEvents();
+                this.updateVisuals(this.value, false);
+            }
+
+            formatTimeLabel(minutes) {
+                if (minutes < 60) return `${minutes} mins`;
+                if (minutes === 60) return `1 hr`;
+                if (minutes === 120) return `2 hrs`;
+                const hrs = Math.floor(minutes / 60);
+                const mins = minutes % 60;
+                return `${hrs}h ${mins}m`;
+            }
+
+            formatQuarterLabel(minutes) {
+                if (minutes < 60) return `${minutes}m`;
+                if (minutes === 60) return `1h`;
+                if (minutes === 120) return `2h`;
+                const hrs = Math.floor(minutes / 60);
+                const mins = minutes % 60;
+                return `${hrs}h${mins}`;
+            }
+
+            renderSVG() {
+                let ticksHTML = '';
+                let labelsHTML = '';
+
+                for (let m = 5; m <= 120; m += 5) {
+                    const angleDeg = ((m / 120) * 360) - 90;
+                    const angleRad = (angleDeg * Math.PI) / 180;
+
+                    const isQuarter = (m % 15 === 0);
+                    const tickLen = isQuarter ? 14 : 7;
+                    const tickClass = isQuarter ? 'clock-tick quarter-tick' : 'clock-tick';
+
+                    const x1 = this.centerX + (this.radius - tickLen) * Math.cos(angleRad);
+                    const y1 = this.centerY + (this.radius - tickLen) * Math.sin(angleRad);
+                    const x2 = this.centerX + this.radius * Math.cos(angleRad);
+                    const y2 = this.centerY + this.radius * Math.sin(angleRad);
+
+                    ticksHTML += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="${tickClass}" />`;
+
+                    if (isQuarter) {
+                        const labelRadius = this.radius - 26;
+                        const lx = this.centerX + labelRadius * Math.cos(angleRad);
+                        const ly = this.centerY + labelRadius * Math.sin(angleRad);
+                        labelsHTML += `<text x="${lx}" y="${ly}" class="clock-label">${this.formatQuarterLabel(m)}</text>`;
+                    }
+                }
+
+                const circumference = 2 * Math.PI * this.radius;
+
+                this.container.innerHTML = `
+                    <svg viewBox="0 0 260 260" class="clock-svg">
+                        <circle cx="${this.centerX}" cy="${this.centerY}" r="${this.radius}" class="clock-bg-ring" />
+                        <circle cx="${this.centerX}" cy="${this.centerY}" r="${this.radius}" 
+                                class="clock-progress-ring" 
+                                stroke-dasharray="${circumference}" 
+                                stroke-dashoffset="${circumference}" 
+                                transform="rotate(-90 ${this.centerX} ${this.centerY})" />
+                        <g class="clock-ticks-group">
+                            ${ticksHTML}
+                            ${labelsHTML}
+                        </g>
+                        <circle cx="${this.centerX}" cy="${this.centerY - this.radius}" r="12" class="clock-handle" />
+                        <g class="clock-center-text-group">
+                            <text x="${this.centerX}" y="${this.centerY - 6}" text-anchor="middle" class="clock-val-display">${this.formatTimeLabel(this.value)}</text>
+                            <text x="${this.centerX}" y="${this.centerY + 18}" text-anchor="middle" class="clock-sub-display">INTERVAL</text>
+                        </g>
+                    </svg>
+                `;
+
+                this.progressRing = this.container.querySelector('.clock-progress-ring');
+                this.handle = this.container.querySelector('.clock-handle');
+                this.valDisplay = this.container.querySelector('.clock-val-display');
+                this.circumference = circumference;
+            }
+
+            setupEvents() {
+                const svg = this.container.querySelector('.clock-svg');
+                
+                const onStart = (e) => {
+                    e.preventDefault();
+                    this.isDragging = true;
+                    this.updateFromEvent(e);
+                };
+
+                const onMove = (e) => {
+                    if (!this.isDragging) return;
+                    e.preventDefault();
+                    this.updateFromEvent(e);
+                };
+
+                const onEnd = () => {
+                    if (this.isDragging) {
+                        this.isDragging = false;
+                        if (this.onChange) {
+                            this.onChange(this.value);
+                        }
+                    }
+                };
+
+                svg.addEventListener('mousedown', onStart);
+                window.addEventListener('mousemove', onMove);
+                window.addEventListener('mouseup', onEnd);
+
+                svg.addEventListener('touchstart', onStart, { passive: false });
+                window.addEventListener('touchmove', onMove, { passive: false });
+                window.addEventListener('touchend', onEnd);
+            }
+
+            updateFromEvent(e) {
+                const rect = this.container.getBoundingClientRect();
+                const clientX = e.touches && e.touches.length > 0 ? e.touches[0].clientX : e.clientX;
+                const clientY = e.touches && e.touches.length > 0 ? e.touches[0].clientY : e.clientY;
+
+                const x = clientX - rect.left - rect.width / 2;
+                const y = clientY - rect.top - rect.height / 2;
+
+                let angleDeg = (Math.atan2(y, x) * 180) / Math.PI + 90;
+                if (angleDeg < 0) angleDeg += 360;
+
+                let rawMinutes = (angleDeg / 360) * 120;
+                let snappedMinutes = Math.round(rawMinutes / this.step) * this.step;
+                if (snappedMinutes <= 0) snappedMinutes = 120;
+                snappedMinutes = Math.max(this.min, Math.min(this.max, snappedMinutes));
+
+                if (snappedMinutes !== this.value) {
+                    this.setValue(snappedMinutes);
+                }
+            }
+
+            setValue(newValue, triggerCallback = true) {
+                this.value = Math.max(this.min, Math.min(this.max, newValue));
+                this.updateVisuals(this.value, triggerCallback);
+            }
+
+            updateVisuals(val, triggerCallback = true) {
+                if (!this.valDisplay) return;
+
+                this.valDisplay.textContent = this.formatTimeLabel(val);
+
+                const progressFraction = val / 120;
+                const offset = this.circumference * (1 - progressFraction);
+                this.progressRing.style.strokeDashoffset = offset;
+
+                const angleDeg = ((val / 120) * 360) - 90;
+                const angleRad = (angleDeg * Math.PI) / 180;
+                const hx = this.centerX + this.radius * Math.cos(angleRad);
+                const hy = this.centerY + this.radius * Math.sin(angleRad);
+
+                this.handle.setAttribute('cx', hx);
+                this.handle.setAttribute('cy', hy);
+
+                if (triggerCallback && this.onChange) {
+                    this.onChange(val);
+                }
+            }
+        }
+
+        window.appleClocks = {};
+        function initAppleClock(elementId, onChangeCallback) {
+            const el = document.getElementById(elementId);
+            if (!el) return null;
+            const clock = new AppleWatchClock(el, { onChange: onChangeCallback });
+            window.appleClocks[elementId] = clock;
+            return clock;
+        }
+
+        function setClockValue(elementId, val) {
+            const clock = window.appleClocks[elementId];
+            if (clock) clock.setValue(val, true);
+        }
+
+        /* ==========================================
+           3. Application State & Controller Logic
+           ========================================== */
+        let appState = {
+            settings: {
+                isHydrationEnabled: true,
+                hydrationIntervalMinutes: 45,
+                glassesPerReminder: 1,
+                dailyTargetGlasses: 8,
+                hydrationTune: "zen-chime",
+
+                isStandingEnabled: true,
+                standingIntervalMinutes: 45,
+                standingTune: "gentle-harp",
+
+                enableEyeStrainReminder: false,
+                eyeStrainIntervalMinutes: 20,
+                eyeStrainTune: "marimba-drop",
+
+                volumePercent: 80,
+                soundEnabled: true,
+                desktopNotificationsEnabled: true
+            },
+            todayHydration: {
+                totalGlassesDrank: 3,
+                targetGlasses: 8,
+                progressPercentage: 37.5
+            },
+            availableTunes: [
+                { id: "zen-chime", name: "Zen Chime (Calm)" },
+                { id: "gentle-harp", name: "Gentle Harp (Melodic)" },
+                { id: "marimba-drop", name: "Marimba Drop (Vibrant)" },
+                { id: "digital-beep", name: "Watch Beep (Modern)" },
+                { id: "cosmic-wave", name: "Cosmic Wave (Ambient)" },
+                { id: "morning-dew", name: "Morning Dew (Energizing)" }
+            ],
+            areRemindersRunning: false
+        };
+
+        let activeTimers = {
+            hydration: 45 * 60,
+            standing: 45 * 60,
+            eyeStrain: 20 * 60,
+            intervalId: null,
+            currentAlarmType: null
+        };
+
+        document.addEventListener('DOMContentLoaded', () => {
+            initSidebar();
+            initNavigation();
+            initCircularClocks();
+            renderAllViews();
+            startTimerEngine();
+        });
+
+        function initSidebar() {
+            const toggleBtn = document.getElementById('sidebar-toggle');
+            const sidebar = document.getElementById('sidebar');
+            if (!toggleBtn || !sidebar) return;
+            toggleBtn.addEventListener('click', () => {
+                sidebar.classList.toggle('collapsed');
+                window.dispatchEvent(new Event('resize'));
+            });
+        }
+
+        function initNavigation() {
+            const navItems = document.querySelectorAll('.nav-item');
+            navItems.forEach(item => {
+                item.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    const tabId = item.getAttribute('data-tab');
+                    switchTab(tabId);
+                });
+            });
+
+            const masterBtn = document.getElementById('master-toggle-btn');
+            if (masterBtn) {
+                masterBtn.addEventListener('click', () => {
+                    toggleMasterRunning();
+                });
+            }
+        }
+
+        function switchTab(tabId) {
+            document.querySelectorAll('.nav-item').forEach(el => {
+                if (el.getAttribute('data-tab') === tabId) el.classList.add('active');
+                else el.classList.remove('active');
+            });
+
+            document.querySelectorAll('.tab-pane').forEach(pane => {
+                pane.classList.add('hidden');
+            });
+            const targetPane = document.getElementById(`tab-${tabId}`);
+            if (targetPane) targetPane.classList.remove('hidden');
+
+            const titleEl = document.getElementById('page-title');
+            const subtitleEl = document.getElementById('page-subtitle');
+            if (titleEl && subtitleEl) {
+                switch (tabId) {
+                    case 'dashboard':
+                        titleEl.textContent = 'Dashboard Overview';
+                        subtitleEl.textContent = 'Monitor your daily wellness goals and active timers.';
+                        break;
+                    case 'hydration':
+                        titleEl.textContent = 'Hydration Reminder';
+                        subtitleEl.textContent = 'Configure water intake targets and reminder frequency.';
+                        break;
+                    case 'rest':
+                        titleEl.textContent = 'Rest & Eye Strain Reminder';
+                        subtitleEl.textContent = 'Set intervals for standing up, physical movement, and 20-20-20 eye rest.';
+                        break;
+                    case 'settings':
+                        titleEl.textContent = 'Settings & Tunes Configuration';
+                        subtitleEl.textContent = 'Customize individual audio tones and global notification preferences.';
+                        break;
+                }
+            }
+        }
+
+        function initCircularClocks() {
+            initAppleClock('clock-hydro', (val) => {
+                appState.settings.hydrationIntervalMinutes = val;
+                const disp = document.getElementById('display-hydro-interval');
+                if (disp) disp.textContent = `${val} mins`;
+                const tbl = document.getElementById('table-hydro-interval');
+                if (tbl) tbl.textContent = val;
+                resetIndividualTimer('hydration');
+            });
+
+            initAppleClock('clock-rest', (val) => {
+                appState.settings.standingIntervalMinutes = val;
+                const disp = document.getElementById('display-rest-interval');
+                if (disp) disp.textContent = `${val} mins`;
+                const tbl = document.getElementById('table-rest-interval');
+                if (tbl) tbl.textContent = val;
+                resetIndividualTimer('standing');
+            });
+
+            initAppleClock('clock-eye', (val) => {
+                appState.settings.eyeStrainIntervalMinutes = val;
+                const disp = document.getElementById('display-eye-interval');
+                if (disp) disp.textContent = `${val} mins`;
+                const tbl = document.getElementById('table-eye-interval');
+                if (tbl && appState.settings.enableEyeStrainReminder) tbl.textContent = `${val} mins`;
+                resetIndividualTimer('eyeStrain');
+            });
+        }
+
+        function renderAllViews() {
+            renderDashboard();
+            renderHydrationSetup();
+            renderRestSetup();
+            renderSettingsTab();
+            updateMasterStatusVisuals();
+        }
+
+        function renderDashboard() {
+            const { settings, todayHydration } = appState;
+            const waterCurr = document.getElementById('dash-water-current');
+            const waterTarg = document.getElementById('dash-water-target');
+            const waterProg = document.getElementById('dash-water-progress');
+            if (waterCurr) waterCurr.textContent = todayHydration.totalGlassesDrank;
+            if (waterTarg) waterTarg.textContent = todayHydration.targetGlasses;
+            if (waterProg) waterProg.style.width = `${todayHydration.progressPercentage}%`;
+
+            const tHydroPer = document.getElementById('table-hydro-per');
+            const tHydroDaily = document.getElementById('table-hydro-daily');
+            const tHydroTune = document.getElementById('table-hydro-tune');
+            if (tHydroPer) tHydroPer.textContent = settings.glassesPerReminder;
+            if (tHydroDaily) tHydroDaily.textContent = settings.dailyTargetGlasses;
+            if (tHydroTune) tHydroTune.textContent = getTuneName(settings.hydrationTune);
+
+            const tRestTune = document.getElementById('table-rest-tune');
+            if (tRestTune) tRestTune.textContent = getTuneName(settings.standingTune);
+
+            const tEyeInterval = document.getElementById('table-eye-interval');
+            const tEyeTune = document.getElementById('table-eye-tune');
+            const tEyeStatus = document.getElementById('table-eye-status');
+            if (tEyeInterval) tEyeInterval.textContent = settings.enableEyeStrainReminder ? `${settings.eyeStrainIntervalMinutes} mins` : "Unified with Rest";
+            if (tEyeTune) tEyeTune.textContent = settings.enableEyeStrainReminder ? getTuneName(settings.eyeStrainTune) : "(Uses Rest Tune)";
+            if (tEyeStatus) {
+                tEyeStatus.className = `status-badge ${settings.enableEyeStrainReminder ? "enabled" : "unified"}`;
+                tEyeStatus.textContent = settings.enableEyeStrainReminder ? "Independent" : "Unified";
+            }
+        }
+
+        function renderHydrationSetup() {
+            const { settings, todayHydration } = appState;
+            const inpPer = document.getElementById('input-hydro-per');
+            const inpDaily = document.getElementById('input-hydro-daily');
+            if (inpPer) inpPer.value = settings.glassesPerReminder;
+            if (inpDaily) inpDaily.value = settings.dailyTargetGlasses;
+
+            const grid = document.getElementById('glasses-grid');
+            if (grid) {
+                let gridHTML = '';
+                const target = todayHydration.targetGlasses;
+                const drank = todayHydration.totalGlassesDrank;
+                for (let i = 1; i <= target; i++) {
+                    const isFilled = i <= drank;
+                    gridHTML += `
+                        <div class="water-glass-icon ${isFilled ? 'filled' : ''}" title="Glass #${i}">
+                            <div class="glass-water-level"></div>
+                        </div>
+                    `;
+                }
+                grid.innerHTML = gridHTML;
+            }
+        }
+
+        function renderRestSetup() {
+            const { settings } = appState;
+            const checkEye = document.getElementById('check-enable-eye');
+            const eyeControls = document.getElementById('eye-independent-controls');
+            const selectEyeTune = document.getElementById('select-eye-tune');
+
+            if (checkEye) checkEye.checked = settings.enableEyeStrainReminder;
+            if (eyeControls) {
+                if (settings.enableEyeStrainReminder) eyeControls.classList.remove('disabled-opacity');
+                else eyeControls.classList.add('disabled-opacity');
+            }
+            if (selectEyeTune) selectEyeTune.disabled = !settings.enableEyeStrainReminder;
+        }
+
+        function renderSettingsTab() {
+            const { settings } = appState;
+            const sHydro = document.getElementById('select-hydro-tune');
+            const sRest = document.getElementById('select-rest-tune');
+            const sEye = document.getElementById('select-eye-tune');
+            const cSound = document.getElementById('check-sound-enabled');
+            const cNotif = document.getElementById('check-notif-enabled');
+
+            if (sHydro) sHydro.value = settings.hydrationTune;
+            if (sRest) sRest.value = settings.standingTune;
+            if (sEye) sEye.value = settings.eyeStrainTune;
+            if (cSound) cSound.checked = settings.soundEnabled;
+            if (cNotif) cNotif.checked = settings.desktopNotificationsEnabled;
+        }
+
+        function getTuneName(id) {
+            const t = appState.availableTunes.find(x => x.id === id);
+            return t ? t.name : id;
+        }
+
+        function adjustInput(inputId, delta, min, max) {
+            const el = document.getElementById(inputId);
+            if (!el) return;
+            let val = parseInt(el.value) || min;
+            val = Math.max(min, Math.min(max, val + delta));
+            el.value = val;
+
+            if (inputId === 'input-hydro-per') {
+                appState.settings.glassesPerReminder = val;
+            } else if (inputId === 'input-hydro-daily') {
+                appState.settings.dailyTargetGlasses = val;
+                appState.todayHydration.targetGlasses = val;
+                appState.todayHydration.progressPercentage = Math.min(100, Math.round((appState.todayHydration.totalGlassesDrank / val) * 100 * 10) / 10);
+            }
+            renderDashboard();
+            renderHydrationSetup();
+        }
+
+        function toggleEyeStrainSection() {
+            const triangle = document.getElementById('eye-dropdown-triangle');
+            const body = document.getElementById('eye-strain-body');
+            if (!triangle || !body) return;
+            const isOpen = triangle.classList.contains('open');
+            if (isOpen) {
+                triangle.classList.remove('open');
+                body.classList.add('collapsed-section');
+            } else {
+                triangle.classList.add('open');
+                body.classList.remove('collapsed-section');
+            }
+        }
+
+        function onEyeStrainToggleChanged(isChecked) {
+            appState.settings.enableEyeStrainReminder = isChecked;
+            renderRestSetup();
+            renderDashboard();
+            resetIndividualTimer('eyeStrain');
+        }
+
+        function logHydrationDrink(glassesCount = 1) {
+            appState.todayHydration.totalGlassesDrank += glassesCount;
+            const target = appState.todayHydration.targetGlasses;
+            appState.todayHydration.progressPercentage = Math.min(100, Math.round((appState.todayHydration.totalGlassesDrank / target) * 100 * 10) / 10);
+            renderDashboard();
+            renderHydrationSetup();
+
+            const btn = event ? event.target : null;
+            if (btn) {
+                const origText = btn.textContent;
+                btn.textContent = '✓ Logged!';
+                btn.classList.add('btn-success');
+                setTimeout(() => {
+                    btn.textContent = origText;
+                    btn.classList.remove('btn-success');
+                }, 1500);
+            }
+        }
+
+        function resetHydrationLog() {
+            if (!confirm("Are you sure you want to reset today's water intake log to 0?")) return;
+            appState.todayHydration.totalGlassesDrank = 0;
+            appState.todayHydration.progressPercentage = 0;
+            renderDashboard();
+            renderHydrationSetup();
+        }
+
+        function saveHydrationSettings() {
+            saveAllSettings();
+            alert("Hydration reminder preferences and targets saved successfully!");
+        }
+
+        function saveRestSettings() {
+            saveAllSettings();
+            alert("Standing & Eye Strain reminder preferences saved successfully!");
+        }
+
+        function saveAllSettings() {
+            const sHydro = document.getElementById('select-hydro-tune');
+            const sRest = document.getElementById('select-rest-tune');
+            const sEye = document.getElementById('select-eye-tune');
+            const cSound = document.getElementById('check-sound-enabled');
+            const cNotif = document.getElementById('check-notif-enabled');
+
+            if (sHydro) appState.settings.hydrationTune = sHydro.value;
+            if (sRest) appState.settings.standingTune = sRest.value;
+            if (sEye) appState.settings.eyeStrainTune = sEye.value;
+            if (cSound) appState.settings.soundEnabled = cSound.checked;
+            if (cNotif) appState.settings.desktopNotificationsEnabled = cNotif.checked;
+
+            renderDashboard();
+            renderSettingsTab();
+        }
+
+        function previewTune(tuneId) {
+            if (window.audioEngine) window.audioEngine.playTune(tuneId);
+        }
+
+        function requestNotificationPermission() {
+            if ("Notification" in window) {
+                Notification.requestPermission().then(permission => {
+                    if (permission !== "granted") {
+                        alert("Desktop notifications were disabled by browser preferences.");
+                    }
+                });
+            }
+        }
+
+        function toggleMasterRunning() {
+            appState.areRemindersRunning = !appState.areRemindersRunning;
+            updateMasterStatusVisuals();
+
+            if (appState.areRemindersRunning) {
+                if (window.audioEngine) window.audioEngine.ensureResumed();
+                resetIndividualTimer('hydration');
+                resetIndividualTimer('standing');
+                resetIndividualTimer('eyeStrain');
+            }
+        }
+
+        function updateMasterStatusVisuals() {
+            const isRunning = appState.areRemindersRunning;
+            const masterBtn = document.getElementById('master-toggle-btn');
+            const dot = document.getElementById('global-status-dot');
+            const statusText = document.querySelector('.status-text');
+            const dashStatus = document.getElementById('dash-system-status');
+            const dashNextType = document.getElementById('dash-next-type');
+
+            if (isRunning) {
+                if (masterBtn) {
+                    masterBtn.classList.add('running');
+                    masterBtn.innerHTML = `<span class="btn-icon">⏸</span><span class="btn-text">Pause Reminders</span>`;
+                }
+                if (dot) dot.className = 'dot running';
+                if (statusText) statusText.textContent = 'Reminders Active';
+                if (dashStatus) dashStatus.textContent = 'Active / Monitoring';
+                if (dashNextType) dashNextType.textContent = 'Counting down...';
+            } else {
+                if (masterBtn) {
+                    masterBtn.classList.remove('running');
+                    masterBtn.innerHTML = `<span class="btn-icon">▶</span><span class="btn-text">Start Reminders</span>`;
+                }
+                if (dot) dot.className = 'dot paused';
+                if (statusText) statusText.textContent = 'Reminders Paused';
+                if (dashStatus) dashStatus.textContent = 'Paused / Idle';
+                const timerEl = document.getElementById('dash-next-timer');
+                if (timerEl) timerEl.textContent = '--:--';
+                if (dashNextType) dashNextType.textContent = 'Click Start Reminders to begin';
+            }
+        }
+
+        function resetIndividualTimer(type) {
+            const { settings } = appState;
+            if (type === 'hydration') activeTimers.hydration = settings.hydrationIntervalMinutes * 60;
+            else if (type === 'standing') activeTimers.standing = settings.standingIntervalMinutes * 60;
+            else if (type === 'eyeStrain') activeTimers.eyeStrain = settings.eyeStrainIntervalMinutes * 60;
+        }
+
+        function startTimerEngine() {
+            if (activeTimers.intervalId) clearInterval(activeTimers.intervalId);
+
+            activeTimers.intervalId = setInterval(() => {
+                if (!appState.areRemindersRunning) return;
+
+                if (appState.settings.isHydrationEnabled) {
+                    activeTimers.hydration -= 1;
+                    if (activeTimers.hydration <= 0) {
+                        triggerAlarmModal('hydration');
+                        resetIndividualTimer('hydration');
+                    }
+                }
+
+                if (appState.settings.isStandingEnabled) {
+                    activeTimers.standing -= 1;
+                    if (activeTimers.standing <= 0) {
+                        if (!appState.settings.enableEyeStrainReminder) {
+                            triggerAlarmModal('combined');
+                        } else {
+                            triggerAlarmModal('standing');
+                        }
+                        resetIndividualTimer('standing');
+                    }
+                }
+
+                if (appState.settings.enableEyeStrainReminder) {
+                    activeTimers.eyeStrain -= 1;
+                    if (activeTimers.eyeStrain <= 0) {
+                        triggerAlarmModal('eyeStrain');
+                        resetIndividualTimer('eyeStrain');
+                    }
+                }
+
+                updateNextTimerDisplay();
+            }, 1000);
+        }
+
+        function updateNextTimerDisplay() {
+            if (!appState.areRemindersRunning) return;
+
+            let minSeconds = Infinity;
+            let nextName = "None";
+
+            if (appState.settings.isHydrationEnabled && activeTimers.hydration < minSeconds) {
+                minSeconds = activeTimers.hydration;
+                nextName = "Hydration Break";
+            }
+            if (appState.settings.isStandingEnabled && activeTimers.standing < minSeconds) {
+                minSeconds = activeTimers.standing;
+                nextName = appState.settings.enableEyeStrainReminder ? "Physical Rest & Stretch" : "Unified Rest & Eye Break";
+            }
+            if (appState.settings.enableEyeStrainReminder && activeTimers.eyeStrain < minSeconds) {
+                minSeconds = activeTimers.eyeStrain;
+                nextName = "Eye Rest (20-20-20)";
+            }
+
+            const timerEl = document.getElementById('dash-next-timer');
+            const typeEl = document.getElementById('dash-next-type');
+
+            if (minSeconds !== Infinity && timerEl && typeEl) {
+                const mins = Math.floor(minSeconds / 60);
+                const secs = minSeconds % 60;
+                timerEl.textContent = `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+                typeEl.textContent = `Next: ${nextName}`;
+            }
+        }
+
+        function triggerTestAlarm(type) {
+            triggerAlarmModal(type);
+        }
+
+        function triggerAlarmModal(type) {
+            activeTimers.currentAlarmType = type;
+            const modal = document.getElementById('alarm-modal');
+            const icon = document.getElementById('alarm-icon');
+            const title = document.getElementById('alarm-title');
+            const message = document.getElementById('alarm-message');
+            const extra = document.getElementById('alarm-extra-content');
+            const actionBtn = document.getElementById('alarm-action-btn');
+            const snoozeBtn = document.getElementById('alarm-snooze-btn');
+
+            if (!modal) return;
+
+            let tuneToPlay = appState.settings.hydrationTune;
+            let notifTitle = "VitalPulse Alert";
+            let notifBody = "";
+
+            if (type === 'hydration') {
+                icon.textContent = "💧";
+                title.textContent = "Time to Hydrate!";
+                message.textContent = `Please drink ${appState.settings.glassesPerReminder} glass(es) of water (~${appState.settings.glassesPerReminder * 250}ml) to stay energized and healthy.`;
+                extra.innerHTML = `
+                    <div class="mt-3">
+                        <button class="btn btn-primary w-100" onclick="logHydrationDrink(${appState.settings.glassesPerReminder}); closeAlarmModal();">
+                            🥤 Drink & Log ${appState.settings.glassesPerReminder} Glass(es)
+                        </button>
+                    </div>
+                `;
+                actionBtn.textContent = "Done Without Logging";
+                tuneToPlay = appState.settings.hydrationTune;
+                notifTitle = "💧 Hydration Reminder";
+                notifBody = `Time to drink ${appState.settings.glassesPerReminder} glass(es) of water!`;
+            } 
+            else if (type === 'standing') {
+                icon.textContent = "🚶‍♂️";
+                title.textContent = "Time to Stand Up & Move!";
+                message.textContent = "You've been sitting for a while. Stand up, walk around for a minute, and do some light posture stretching.";
+                extra.innerHTML = "";
+                actionBtn.textContent = "Completed Break";
+                tuneToPlay = appState.settings.standingTune;
+                notifTitle = "🚶‍♂️ Physical Rest Reminder";
+                notifBody = "Time to stand up, stretch your legs, and relieve posture strain.";
+            } 
+            else if (type === 'eyeStrain') {
+                icon.textContent = "👁️";
+                title.textContent = "Eye Strain Rest (20-20-20 Rule)";
+                message.textContent = "Look away from your screen! Focus on an object at least 20 feet away for 20 seconds, and blink 10 times deeply.";
+                extra.innerHTML = `
+                    <div class="timer-display-box mt-3" style="padding: 12px;">
+                        <span class="stat-subtext">20-Second Ocular Relaxation Timer</span>
+                        <div id="eye-countdown-big" class="time-big" style="font-size: 28px;">20s</div>
+                    </div>
+                `;
+                actionBtn.textContent = "Eyes Rested";
+                tuneToPlay = appState.settings.eyeStrainTune;
+                notifTitle = "👁️ Eye Rest Reminder";
+                notifBody = "Look at an object 20 feet away for 20 seconds!";
+                startEyeRelaxTimer();
+            } 
+            else if (type === 'combined') {
+                icon.textContent = "🧘";
+                title.textContent = "Complete Body & Eye Rest Break!";
+                message.textContent = "Unified Break: Stand up, stretch your body, AND focus your eyes on a distant object 20 feet away for 20 seconds!";
+                extra.innerHTML = `
+                    <div class="info-alert mt-3 text-left">
+                        <span>🌟 <strong>Unified Alert Mode:</strong> Triggered simultaneously because independent eye rest is disabled. Using your configured Standing Tune!</span>
+                    </div>
+                `;
+                actionBtn.textContent = "Completed Comprehensive Break";
+                tuneToPlay = appState.settings.standingTune;
+                notifTitle = "🧘 Complete Wellness Break";
+                notifBody = "Stand up, stretch, and focus your eyes on a distant object!";
+            }
+
+            if (appState.settings.soundEnabled && window.audioEngine) {
+                window.audioEngine.playTune(tuneToPlay);
+            }
+
+            if (appState.settings.desktopNotificationsEnabled && "Notification" in window && Notification.permission === "granted") {
+                try {
+                    new Notification(notifTitle, { body: notifBody, icon: "💧" });
+                } catch (e) {}
+            }
+
+            modal.classList.remove('hidden');
+            actionBtn.onclick = () => { closeAlarmModal(); };
+            snoozeBtn.onclick = () => { snoozeCurrentAlarm(); };
+        }
+
+        function closeAlarmModal() {
+            const modal = document.getElementById('alarm-modal');
+            if (modal) modal.classList.add('hidden');
+            if (window.eyeRelaxInterval) clearInterval(window.eyeRelaxInterval);
+        }
+
+        function snoozeCurrentAlarm() {
+            closeAlarmModal();
+            const type = activeTimers.currentAlarmType;
+            if (type === 'hydration') activeTimers.hydration = 5 * 60;
+            else if (type === 'standing') activeTimers.standing = 5 * 60;
+            else if (type === 'eyeStrain') activeTimers.eyeStrain = 5 * 60;
+            else if (type === 'combined') activeTimers.standing = 5 * 60;
+            alert("Reminder snoozed for 5 minutes.");
+        }
+
+        function startEyeRelaxTimer() {
+            let count = 20;
+            if (window.eyeRelaxInterval) clearInterval(window.eyeRelaxInterval);
+            window.eyeRelaxInterval = setInterval(() => {
+                count -= 1;
+                const el = document.getElementById('eye-countdown-big');
+                if (el) el.textContent = `${Math.max(0, count)}s`;
+                if (count <= 0) {
+                    clearInterval(window.eyeRelaxInterval);
+                    if (el) el.textContent = "✓ Complete!";
+                    if (window.audioEngine && appState.settings.soundEnabled) {
+                        window.audioEngine.playTune('digital-beep');
+                    }
+                }
+            }, 1000);
+        }
+    </script>
+</body>
+</html>

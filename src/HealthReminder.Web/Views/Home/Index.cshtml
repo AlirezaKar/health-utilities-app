@@ -1,0 +1,388 @@
+@model HealthReminder.Web.Models.AppDashboardState
+@{
+    ViewData["Title"] = "Home";
+}
+
+<!-- TAB 1: DASHBOARD OVERVIEW -->
+<section id="tab-dashboard" class="tab-pane active">
+    <div class="dashboard-grid">
+        <!-- Status Card -->
+        <div class="card stat-card primary-gradient">
+            <div class="stat-icon">🔋</div>
+            <div class="stat-details">
+                <h3>System Status</h3>
+                <p id="dash-system-status" class="stat-value">Idle / Ready</p>
+                <span class="stat-subtext">Click 'Start Reminders' to begin wellness tracking</span>
+            </div>
+        </div>
+
+        <!-- Hydration Progress Card -->
+        <div class="card stat-card water-gradient">
+            <div class="stat-icon">💧</div>
+            <div class="stat-details">
+                <h3>Today's Hydration</h3>
+                <p class="stat-value"><span id="dash-water-current">@Model.TodayHydration.TotalGlassesDrank</span> / <span id="dash-water-target">@Model.TodayHydration.TargetGlasses</span> glasses</p>
+                <div class="progress-bar-container">
+                    <div id="dash-water-progress" class="progress-bar-fill" style="width: @(Model.TodayHydration.ProgressPercentage)%;"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Next Break Card -->
+        <div class="card stat-card rest-gradient">
+            <div class="stat-icon">⏰</div>
+            <div class="stat-details">
+                <h3>Next Scheduled Break</h3>
+                <p id="dash-next-timer" class="stat-value">--:--</p>
+                <span id="dash-next-type" class="stat-subtext">No active timers running</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Active Reminders Summary Table -->
+    <div class="card mt-4">
+        <div class="card-header">
+            <h3>Active Wellness Reminders</h3>
+        </div>
+        <div class="card-body">
+            <div class="reminders-table-wrapper">
+                <table class="reminders-table">
+                    <thead>
+                        <tr>
+                            <th>Reminder Type</th>
+                            <th>Interval</th>
+                            <th>Target / Details</th>
+                            <th>Selected Tune</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>
+                                <span class="badge-icon">💧</span> <strong>Hydration Reminder</strong>
+                            </td>
+                            <td><span id="table-hydro-interval">@Model.Settings.HydrationIntervalMinutes</span> mins</td>
+                            <td><span id="table-hydro-per">@Model.Settings.GlassesPerReminder</span> glass(es) / reminder (<span id="table-hydro-daily">@Model.Settings.DailyTargetGlasses</span>/day)</td>
+                            <td><span class="tune-tag" id="table-hydro-tune">@Model.Settings.HydrationTune</span></td>
+                            <td><span class="status-badge enabled">Enabled</span></td>
+                            <td><button class="btn-link" onclick="switchTab('hydration')">Configure</button></td>
+                        </tr>
+                        <tr>
+                            <td>
+                                <span class="badge-icon">🧘</span> <strong>Standing & Rest</strong>
+                            </td>
+                            <td><span id="table-rest-interval">@Model.Settings.StandingIntervalMinutes</span> mins</td>
+                            <td>Stand up, stretch & physical movement</td>
+                            <td><span class="tune-tag" id="table-rest-tune">@Model.Settings.StandingTune</span></td>
+                            <td><span class="status-badge enabled">Enabled</span></td>
+                            <td><button class="btn-link" onclick="switchTab('rest')">Configure</button></td>
+                        </tr>
+                        <tr>
+                            <td>
+                                <span class="badge-icon">👁️</span> <strong>Eye Strain (20-20-20)</strong>
+                            </td>
+                            <td>
+                                <span id="table-eye-interval">@(Model.Settings.EnableEyeStrainReminder ? Model.Settings.EyeStrainIntervalMinutes + " mins" : "Unified with Rest")</span>
+                            </td>
+                            <td>Blink & focus 20 feet away for 20 seconds</td>
+                            <td>
+                                <span class="tune-tag" id="table-eye-tune">@(Model.Settings.EnableEyeStrainReminder ? Model.Settings.EyeStrainTune : "(Uses Rest Tune)")</span>
+                            </td>
+                            <td>
+                                <span id="table-eye-status" class="status-badge @(Model.Settings.EnableEyeStrainReminder ? "enabled" : "unified")">@(Model.Settings.EnableEyeStrainReminder ? "Independent" : "Unified")</span>
+                            </td>
+                            <td><button class="btn-link" onclick="switchTab('rest')">Configure</button></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- TAB 2: HYDRATION REMINDER -->
+<section id="tab-hydration" class="tab-pane hidden">
+    <div class="grid-2-col">
+        <!-- Configuration Card -->
+        <div class="card">
+            <div class="card-header">
+                <h3>💧 Hydration Setup & Targets</h3>
+                <p class="subtitle">Set how much water you drink per reminder and your daily target.</p>
+            </div>
+            <div class="card-body">
+                <div class="form-group">
+                    <label for="input-hydro-per">Water intake per reminder (Glasses):</label>
+                    <div class="stepper-input">
+                        <button class="btn-step" onclick="adjustInput('input-hydro-per', -1, 1, 5)">-</button>
+                        <input type="number" id="input-hydro-per" value="@Model.Settings.GlassesPerReminder" min="1" max="5" readonly />
+                        <button class="btn-step" onclick="adjustInput('input-hydro-per', 1, 1, 5)">+</button>
+                        <span class="unit-label">glass (~250ml)</span>
+                    </div>
+                </div>
+
+                <div class="form-group mt-3">
+                    <label for="input-hydro-daily">Total daily water target (Glasses):</label>
+                    <div class="stepper-input">
+                        <button class="btn-step" onclick="adjustInput('input-hydro-daily', -1, 1, 30)">-</button>
+                        <input type="number" id="input-hydro-daily" value="@Model.Settings.DailyTargetGlasses" min="1" max="30" readonly />
+                        <button class="btn-step" onclick="adjustInput('input-hydro-daily', 1, 1, 30)">+</button>
+                        <span class="unit-label">glasses (~@(Model.Settings.DailyTargetGlasses * 250)ml)</span>
+                    </div>
+                </div>
+
+                <hr class="divider" />
+
+                <div class="timer-display-box">
+                    <div class="timer-label">Current Hydration Interval</div>
+                    <div id="display-hydro-interval" class="time-big">@Model.Settings.HydrationIntervalMinutes mins</div>
+                    <p class="text-muted small">Rotate the Apple Watch circular clock on the right to change the reminder frequency.</p>
+                </div>
+
+                <div class="action-row mt-4">
+                    <button class="btn btn-primary w-100" onclick="saveHydrationSettings()">Save Hydration Settings</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Apple Watch Style Circular Clock Selector -->
+        <div class="card text-center flex-col-center">
+            <div class="card-header">
+                <h3>⏱️ Reminder Interval Clock</h3>
+                <p class="subtitle">Drag the handle around the dial (5m steps, up to 2 hours)</p>
+            </div>
+            <div class="card-body clock-container">
+                <div id="clock-hydro" class="apple-watch-clock" data-min="5" data-max="120" data-step="5" data-val="@Model.Settings.HydrationIntervalMinutes">
+                    <!-- SVG Dial injected by JS -->
+                </div>
+                <div class="clock-quick-buttons mt-3">
+                    <button class="btn btn-outline btn-sm" onclick="setClockValue('clock-hydro', 15)">15m</button>
+                    <button class="btn btn-outline btn-sm" onclick="setClockValue('clock-hydro', 30)">30m</button>
+                    <button class="btn btn-outline btn-sm" onclick="setClockValue('clock-hydro', 45)">45m</button>
+                    <button class="btn btn-outline btn-sm" onclick="setClockValue('clock-hydro', 60)">1 hr</button>
+                    <button class="btn btn-outline btn-sm" onclick="setClockValue('clock-hydro', 90)">1.5 hr</button>
+                    <button class="btn btn-outline btn-sm" onclick="setClockValue('clock-hydro', 120)">2 hr</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Live Water Intake Logger -->
+    <div class="card mt-4">
+        <div class="card-header flex-between">
+            <div>
+                <h3>🥤 Today's Hydration Log</h3>
+                <p class="subtitle">Track your water intake throughout the day.</p>
+            </div>
+            <div>
+                <button class="btn btn-secondary btn-sm" onclick="logHydrationDrink(1)">+ Log 1 Glass</button>
+                <button class="btn btn-secondary btn-sm" onclick="logHydrationDrink(2)">+ Log 2 Glasses</button>
+                <button class="btn btn-outline-danger btn-sm" onclick="resetHydrationLog()">Reset Log</button>
+            </div>
+        </div>
+        <div class="card-body">
+            <div id="glasses-grid" class="glasses-grid">
+                <!-- Water glasses visual rendered by JS -->
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- TAB 3: REST & EYE STRAIN REMINDER -->
+<section id="tab-rest" class="tab-pane hidden">
+    <div class="grid-2-col">
+        <!-- Standing Rest Interval Setter -->
+        <div class="card">
+            <div class="card-header">
+                <h3>🚶‍♂️ Standing Up & Physical Rest Reminder</h3>
+                <p class="subtitle">Set your physical movement and stretching interval.</p>
+            </div>
+            <div class="card-body">
+                <div class="timer-display-box mb-4">
+                    <div class="timer-label">Physical Rest Reminder Interval</div>
+                    <div id="display-rest-interval" class="time-big">@Model.Settings.StandingIntervalMinutes mins</div>
+                    <p class="text-muted small">Step away from your desk, stretch your legs, and relieve posture strain.</p>
+                </div>
+
+                <!-- Circular Clock for Standing -->
+                <div class="clock-container text-center">
+                    <div id="clock-rest" class="apple-watch-clock" data-min="5" data-max="120" data-step="5" data-val="@Model.Settings.StandingIntervalMinutes">
+                        <!-- SVG Dial injected by JS -->
+                    </div>
+                    <div class="clock-quick-buttons mt-3">
+                        <button class="btn btn-outline btn-sm" onclick="setClockValue('clock-rest', 20)">20m</button>
+                        <button class="btn btn-outline btn-sm" onclick="setClockValue('clock-rest', 30)">30m</button>
+                        <button class="btn btn-outline btn-sm" onclick="setClockValue('clock-rest', 45)">45m</button>
+                        <button class="btn btn-outline btn-sm" onclick="setClockValue('clock-rest', 60)">1 hr</button>
+                        <button class="btn btn-outline btn-sm" onclick="setClockValue('clock-rest', 90)">1.5 hr</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Optional Eye Strain Section (Collapsible Triangle Dropdown) -->
+        <div class="card">
+            <div class="card-header accordion-header" onclick="toggleEyeStrainSection()">
+                <div class="flex-align">
+                    <span id="eye-dropdown-triangle" class="triangle-icon @(Model.Settings.EnableEyeStrainReminder ? "open" : "")">▶</span>
+                    <div>
+                        <h3 class="m-0">👁️ Eye Strain Rest Reminder (20-20-20 Rule)</h3>
+                        <p class="subtitle m-0">Optional section: Click to expand & configure independent ocular rest.</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="eye-strain-body" class="card-body accordion-body @(Model.Settings.EnableEyeStrainReminder ? "" : "collapsed-section")">
+                <div class="toggle-switch-box">
+                    <label class="switch-label">
+                        <input type="checkbox" id="check-enable-eye" @(Model.Settings.EnableEyeStrainReminder ? "checked" : "") onchange="onEyeStrainToggleChanged(this.checked)" />
+                        <span class="slider round"></span>
+                    </label>
+                    <div class="switch-text">
+                        <strong>Enable Independent Eye Rest Reminder</strong>
+                        <p class="text-muted m-0">When enabled, sets a separate time interval and tune. When disabled, eye rest triggers simultaneously with your standing rest using a single complete reminder tune!</p>
+                    </div>
+                </div>
+
+                <div id="eye-independent-controls" class="mt-4 @(Model.Settings.EnableEyeStrainReminder ? "" : "disabled-opacity")">
+                    <div class="timer-display-box mb-3">
+                        <div class="timer-label">Eye Rest Interval (20-20-20 Rule)</div>
+                        <div id="display-eye-interval" class="time-big">@Model.Settings.EyeStrainIntervalMinutes mins</div>
+                        <p class="text-muted small">Every X minutes, look at an object 20 feet away for 20 seconds.</p>
+                    </div>
+
+                    <!-- Circular Clock for Eye Strain -->
+                    <div class="clock-container text-center">
+                        <div id="clock-eye" class="apple-watch-clock" data-min="5" data-max="120" data-step="5" data-val="@Model.Settings.EyeStrainIntervalMinutes">
+                            <!-- SVG Dial injected by JS -->
+                        </div>
+                        <div class="clock-quick-buttons mt-3">
+                            <button class="btn btn-outline btn-sm" onclick="setClockValue('clock-eye', 10)">10m</button>
+                            <button class="btn btn-outline btn-sm" onclick="setClockValue('clock-eye', 15)">15m</button>
+                            <button class="btn btn-outline btn-sm" onclick="setClockValue('clock-eye', 20)">20m</button>
+                            <button class="btn btn-outline btn-sm" onclick="setClockValue('clock-eye', 30)">30m</button>
+                            <button class="btn btn-outline btn-sm" onclick="setClockValue('clock-eye', 45)">45m</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="info-alert mt-4">
+                    <span class="alert-icon">ℹ️</span>
+                    <span>
+                        <strong>Note on Reminder Tunes:</strong> If disabled, physical rest & eye rest trigger as one complete break using the <em>Standing Tune</em> as default. If enabled, each triggers independently with its own tune!
+                    </span>
+                </div>
+            </div>
+
+            <div class="card-footer">
+                <button class="btn btn-primary w-100" onclick="saveRestSettings()">Save Rest & Eye Strain Settings</button>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- TAB 4: SETTINGS & REMINDER TUNES -->
+<section id="tab-settings" class="tab-pane hidden">
+    <div class="card">
+        <div class="card-header">
+            <h3>🎵 Reminder Tunes Configuration</h3>
+            <p class="subtitle">Select individual audio alerts for each reminder type. Click 'Preview' to listen.</p>
+        </div>
+        <div class="card-body">
+            <div class="tunes-grid">
+                <!-- Hydration Tune Selector -->
+                <div class="tune-card">
+                    <div class="tune-header">
+                        <span class="tune-icon">💧</span>
+                        <h4>Hydration Tune</h4>
+                    </div>
+                    <p class="text-muted small">Played when your water intake timer expires.</p>
+                    <select id="select-hydro-tune" class="form-select mb-3">
+                        @foreach (var t in Model.AvailableTunes)
+                        {
+                            <option value="@t.Id" selected="@(Model.Settings.HydrationTune == t.Id ? "selected" : null)">@t.Name (@t.Category)</option>
+                        }
+                    </select>
+                    <button class="btn btn-outline w-100" onclick="previewTune(document.getElementById('select-hydro-tune').value)">
+                        ▶ Preview Tune
+                    </button>
+                </div>
+
+                <!-- Standing Rest Tune Selector -->
+                <div class="tune-card">
+                    <div class="tune-header">
+                        <span class="tune-icon">🚶‍♂️</span>
+                        <h4>Standing Rest Tune</h4>
+                    </div>
+                    <p class="text-muted small">Played when it's time to stand up (also default for unified break).</p>
+                    <select id="select-rest-tune" class="form-select mb-3">
+                        @foreach (var t in Model.AvailableTunes)
+                        {
+                            <option value="@t.Id" selected="@(Model.Settings.StandingTune == t.Id ? "selected" : null)">@t.Name (@t.Category)</option>
+                        }
+                    </select>
+                    <button class="btn btn-outline w-100" onclick="previewTune(document.getElementById('select-rest-tune').value)">
+                        ▶ Preview Tune
+                    </button>
+                </div>
+
+                <!-- Eye Strain Tune Selector -->
+                <div class="tune-card">
+                    <div class="tune-header">
+                        <span class="tune-icon">👁️</span>
+                        <h4>Eye Strain Tune</h4>
+                    </div>
+                    <p class="text-muted small">Played when independent eye rest is enabled.</p>
+                    <select id="select-eye-tune" class="form-select mb-3" @(Model.Settings.EnableEyeStrainReminder ? "" : "disabled")>
+                        @foreach (var t in Model.AvailableTunes)
+                        {
+                            <option value="@t.Id" selected="@(Model.Settings.EyeStrainTune == t.Id ? "selected" : null)">@t.Name (@t.Category)</option>
+                        }
+                    </select>
+                    <button class="btn btn-outline w-100" onclick="previewTune(document.getElementById('select-eye-tune').value)">
+                        ▶ Preview Tune
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- System & Audio Preferences -->
+    <div class="card mt-4">
+        <div class="card-header">
+            <h3>⚙️ General Preferences</h3>
+        </div>
+        <div class="card-body">
+            <div class="preferences-list">
+                <div class="pref-item">
+                    <div>
+                        <strong>Audio Alerts Enabled</strong>
+                        <p class="text-muted m-0">Play synthesized audio tones when timers complete.</p>
+                    </div>
+                    <label class="switch-label">
+                        <input type="checkbox" id="check-sound-enabled" @(Model.Settings.SoundEnabled ? "checked" : "") />
+                        <span class="slider round"></span>
+                    </label>
+                </div>
+
+                <div class="pref-item">
+                    <div>
+                        <strong>Browser Desktop Notifications</strong>
+                        <p class="text-muted m-0">Show system notifications even when the browser tab is in the background.</p>
+                    </div>
+                    <label class="switch-label">
+                        <input type="checkbox" id="check-notif-enabled" @(Model.Settings.DesktopNotificationsEnabled ? "checked" : "") onchange="requestNotificationPermission()" />
+                        <span class="slider round"></span>
+                    </label>
+                </div>
+            </div>
+
+            <div class="action-row mt-4">
+                <button class="btn btn-primary" onclick="saveAllSettings()">Save All Settings & Tunes</button>
+                <button class="btn btn-secondary" onclick="triggerTestAlarm('hydration')">Test Hydration Alert</button>
+                <button class="btn btn-secondary" onclick="triggerTestAlarm('rest')">Test Rest Alert</button>
+                <button class="btn btn-secondary" onclick="triggerTestAlarm('combined')">Test Unified Alert</button>
+            </div>
+        </div>
+    </div>
+</section>

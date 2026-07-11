@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - VitalPulse (.NET Health Suite)</title>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    <div class="app-container">
+        <!-- Collapsible Sidebar -->
+        <aside id="sidebar" class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo-area">
+                    <span class="logo-icon">💧</span>
+                    <span class="logo-text">VitalPulse</span>
+                </div>
+                <button id="sidebar-toggle" class="sidebar-toggle-btn" title="Toggle Sidebar">
+                    <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2" fill="none">
+                        <line x1="3" y1="12" x2="21" y2="12"></line>
+                        <line x1="3" y1="6" x2="21" y2="6"></line>
+                        <line x1="3" y1="18" x2="21" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
+
+            <nav class="sidebar-nav">
+                <a href="#dashboard" class="nav-item active" data-tab="dashboard" title="Dashboard">
+                    <span class="nav-icon">📊</span>
+                    <span class="nav-label">Dashboard</span>
+                </a>
+                <a href="#hydration" class="nav-item" data-tab="hydration" title="Hydration Reminder">
+                    <span class="nav-icon">💧</span>
+                    <span class="nav-label">Hydration</span>
+                </a>
+                <a href="#rest" class="nav-item" data-tab="rest" title="Rest & Eye Strain">
+                    <span class="nav-icon">🧘</span>
+                    <span class="nav-label">Rest & Eye Strain</span>
+                </a>
+                <a href="#settings" class="nav-item" data-tab="settings" title="Settings & Tunes">
+                    <span class="nav-icon">⚙️</span>
+                    <span class="nav-label">Settings & Tunes</span>
+                </a>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="status-indicator">
+                    <span id="global-status-dot" class="dot paused"></span>
+                    <span class="status-text">Reminders Paused</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <header class="top-navbar">
+                <div class="header-title">
+                    <h1 id="page-title">Dashboard Overview</h1>
+                    <p id="page-subtitle" class="subtitle">Monitor your daily wellness goals and active timers.</p>
+                </div>
+                <div class="header-controls">
+                    <button id="master-toggle-btn" class="btn btn-primary master-btn">
+                        <span class="btn-icon">▶</span>
+                        <span class="btn-text">Start Reminders</span>
+                    </button>
+                </div>
+            </header>
+
+            <div class="content-body">
+                @RenderBody()
+            </div>
+        </main>
+    </div>
+
+    <!-- Alarm Notification Modal -->
+    <div id="alarm-modal" class="modal-overlay hidden">
+        <div class="modal-card">
+            <div id="alarm-header" class="modal-header">
+                <span id="alarm-icon" class="modal-icon">⏰</span>
+                <h2 id="alarm-title">Reminder Alert</h2>
+            </div>
+            <div class="modal-body">
+                <p id="alarm-message">It's time to take a healthy break!</p>
+                <div id="alarm-extra-content" class="extra-content"></div>
+            </div>
+            <div class="modal-footer">
+                <button id="alarm-action-btn" class="btn btn-success">Done & Reset Timer</button>
+                <button id="alarm-snooze-btn" class="btn btn-secondary">Snooze 5 Min</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="~/js/audio-tunes.js" asp-append-version="true"></script>
+    <script src="~/js/circular-clock.js" asp-append-version="true"></script>
+    <script src="~/js/app.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>
