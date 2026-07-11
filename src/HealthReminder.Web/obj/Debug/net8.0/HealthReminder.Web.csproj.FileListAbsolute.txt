@@ -28,3 +28,4 @@ D:\Programming-with-Alireza\Programming\Script\health-app\src\HealthReminder.Web
 D:\Programming-with-Alireza\Programming\Script\health-app\src\HealthReminder.Web\obj\Debug\net8.0\HealthReminder.Web.pdb
 D:\Programming-with-Alireza\Programming\Script\health-app\src\HealthReminder.Web\obj\Debug\net8.0\HealthReminder.Web.genruntimeconfig.cache
 D:\Programming-with-Alireza\Programming\Script\health-app\src\HealthReminder.Web\obj\Debug\net8.0\ref\HealthReminder.Web.dll
+D:\Programming-with-Alireza\Programming\Script\health-app\src\HealthReminder.Web\obj\Debug\net8.0\HealthReminder.Web.sourcelink.json

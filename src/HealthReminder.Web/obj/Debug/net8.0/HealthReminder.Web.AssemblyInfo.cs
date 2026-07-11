@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("HealthReminder.Web")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+5cc201063de1267aabd82978cead79396dc4628f")]
 [assembly: System.Reflection.AssemblyProductAttribute("HealthReminder.Web")]
 [assembly: System.Reflection.AssemblyTitleAttribute("HealthReminder.Web")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
